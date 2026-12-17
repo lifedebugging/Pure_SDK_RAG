@@ -16,7 +16,6 @@ with open("dataset/nike_2023_annual_report.txt", "r", encoding="utf-8") as my_fi
     lines = content.splitlines()
     clean_lines = " ".join(line.strip() for line in lines if line.isprintable())
     words = clean_lines.split()
-    print(words)
     
     chunk_size = 250
     overlap = 50
@@ -25,13 +24,13 @@ with open("dataset/nike_2023_annual_report.txt", "r", encoding="utf-8") as my_fi
     chunks = []
     
     for idx, start in enumerate(range(0, len(words), step), start = 1):   # 0, 200, 400, ...
-        window = words[start: start + chunk_size]       #0-250, 200-450, ...
-        if not window:
+        new_chunk = new_chunk[start: start + chunk_size]       #0-250, 200-450, ...
+        if not new_chunk:
             break
         
         chunks.append({
             "chunk_id" : str(uuid.uuid4()),
-            "content" : " ".join(window),
+            "content" : " ".join(new_chunk),
             "metadata" : {
                 "source" : "nike_annual_report.txt",
                 "doc_type" : "report",
@@ -40,6 +39,9 @@ with open("dataset/nike_2023_annual_report.txt", "r", encoding="utf-8") as my_fi
                 "chunk_index" : idx,
             },
         })
+        
+    
+    print(chunks)
         
     
     
