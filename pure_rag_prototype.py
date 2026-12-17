@@ -21,7 +21,7 @@ with open("dataset/nike_2023_annual_report.txt", "r", encoding="utf-8") as my_fi
     chunk_size = 250
     overlap = 50
     step = chunk_size - overlap
-    
+
     chunks = []
     
     for idx, start in enumerate(range(0, len(words), step), start = 1):   # 0, 200, 400, ...
@@ -29,6 +29,17 @@ with open("dataset/nike_2023_annual_report.txt", "r", encoding="utf-8") as my_fi
         if not window:
             break
         
+        chunks.append({
+            "chunk_id" : str(uuid.uuid4()),
+            "content" : " ".join(window),
+            "metadata" : {
+                "source" : "nike_annual_report.txt",
+                "doc_type" : "report",
+                "visibility" : "public",
+                "status" : "active",
+                "chunk_index" : idx,
+            },
+        })
         
     
     
