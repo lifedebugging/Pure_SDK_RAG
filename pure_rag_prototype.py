@@ -2,11 +2,14 @@
 import os 
 import re
 import uuid
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.decomposition import TruncatedSVD
+from sklearn.preprocessing import Normalizer
 
 with open("dataset/nike_2023_annual_report.txt", "r", encoding="utf-8") as my_files:
     my_files.seek(0, os.SEEK_END)
     if my_files.tell():
-        my_files.seek(0)
+        my_files.seek(0) 
         content = my_files.read()
     else:
         print("file is empty")
@@ -41,12 +44,23 @@ with open("dataset/nike_2023_annual_report.txt", "r", encoding="utf-8") as my_fi
         })
         
     
-    print(chunks)
-        
+    vectorizer = TfidfVectorizer()
     
+    text = [chunk['content'] for chunk in chunks]
     
+    chunk_matrix = vectorizer.fit_transform(text)
+    print(chunk_matrix.shape[0])
+    print(chunk_matrix.shape[1])
+    n_components = min(50, chunk_matrix.shape[0] - 1, chunk_matrix.shape[1] - 1)
     
+    svd = TruncatedSVD(n_components=n_components, random_state=42)
+    normalizer = Normalizer(norm="l2")
     
-            
-            
-        
+    dense_chunks = normalizer.fit_transform(svd.fit_transform(chunk_matrix))
+    
+    query_tfidf = vectorizer.transform(['nike brand factory stores'])
+    dense_query = normalizer.transform(svd.transform(query_tfidf))[0]
+    
+    scores = dense_chunks @ dense_query
+    print("Dense shape:", dense_chunks.shape)
+    print("Top dot-product scores:", scores.round(3))
