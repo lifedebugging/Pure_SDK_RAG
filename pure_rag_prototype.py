@@ -4,6 +4,7 @@ import re
 import uuid
 import psycopg
 from pgvector.psycopg import register_vector
+from psycopg.types.json import Jsonb
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.decomposition import TruncatedSVD
 from sklearn.preprocessing import Normalizer
@@ -52,6 +53,8 @@ vectorizer = TfidfVectorizer()
 # accessing 'content' inside chunks
 texts = [chunk['content'] for chunk in chunks]
 
+metadata = [chunk['metadata'] for chunk in chunks]
+
 # performing fit 
 chunk_matrix = vectorizer.fit_transform(texts)
 
@@ -74,8 +77,10 @@ with psycopg.connect("postgresql://postgres:postgres@localhost:5432/postgres?ssl
     with conn.cursor() as cur:
         for t, m ,v in zip(texts, metadata, dense_chunks):
             cur.execute(
-                "INSERT INTO rag_chunks(text, metadata, vector) VALUES(%s, %s, %s)",    # %s is a safe placeholder
-                (t, m, v.tolist()), # vec.tolist() converts that NumPy row into a plain Python list of standard floats
+                "INSERT INTO rag_chunks(content, metadata, embedding) VALUES(%s, %s, %s)",    # %s is a safe placeholder
+                (t, 
+                 Jsonb(m),    # Jsonb convert dict to json (psycopg) does not do it automatically
+                 v.tolist()), # vec.tolist() converts that NumPy row into a plain Python list of standard floats
                 )
             
     
@@ -83,11 +88,12 @@ with psycopg.connect("postgresql://postgres:postgres@localhost:5432/postgres?ssl
     
         # dot_product(a,b) = Σ(aᵢ × bᵢ) = a₁b₁ + a₂b₂ + ... + aₙbₙ
         # PSQL sort by ASC only, to get the top results pgvector flips the sign (-dot_product) so last(largest) sort out without needing DESC
-    
+        # * - 1 to convert the number back to positive scores.
+         
         top_k = 3
         cur.execute(
             """
-            SELECT id, content, metadata, (embeddings <#> %s::vector) * -1 AS dot_score   # * - 1 to convert the number back to positive scores.
+            SELECT id, content, metadata, (embedding <#> %s::vector) * -1 AS dot_score   
             FROM rag_chunks
             ORDER BY embedding <#> %s::vector
             LIMIT %s
