@@ -52,12 +52,16 @@ vectorizer = TfidfVectorizer()
 # accessing 'content' inside chunks
 texts = [chunk['content'] for chunk in chunks]
 
+# performing fit 
 chunk_matrix = vectorizer.fit_transform(texts)
+
+#describing n_components
 n_components = min(50, chunk_matrix.shape[0] - 1, chunk_matrix.shape[1] - 1)
 
 svd = TruncatedSVD(n_components=n_components, random_state=42)
 normalizer = Normalizer(norm="l2")
 
+#performing transform
 dense_chunks = normalizer.fit_transform(svd.fit_transform(chunk_matrix))
 
 query_tfidf = vectorizer.transform(['nike brand factory stores'])
@@ -68,11 +72,34 @@ with psycopg.connect("postgresql://postgres:postgres@localhost:5432/postgres?ssl
     register_vector(conn)
     
     with conn.cursor() as cur:
-        for t and m and v in zip(texts, metadata, dense_chunks):
+        for t, m ,v in zip(texts, metadata, dense_chunks):
             cur.execute(
                 "INSERT INTO rag_chunks(text, metadata, vector) VALUES(%s, %s, %s)",    # %s is a safe placeholder
                 (t, m, v.tolist()), # vec.tolist() converts that NumPy row into a plain Python list of standard floats
                 )
+            
+    
+    # next is search the database and perform dot product search 
+    
+        # dot_product(a,b) = Σ(aᵢ × bᵢ) = a₁b₁ + a₂b₂ + ... + aₙbₙ
+        # PSQL sort by ASC only, to get the top results pgvector flips the sign (-dot_product) so last(largest) sort out without needing DESC
+    
+        top_k = 3
+        cur.execute(
+            """
+            SELECT id, content, metadata, (embeddings <#> %s::vector) * -1 AS dot_score   # * - 1 to convert the number back to positive scores.
+            FROM rag_chunks
+            ORDER BY embedding <#> %s::vector
+            LIMIT %s
+            """,
+            (dense_query.tolist(), dense_query.tolist(), top_k)
+        )
+        
+        for row_id, content, metadata, dot_score in cur.fetchall():
+            print(f"id = {row_id} || score = {dot_score} || content = {content} || , metadata = {metadata}")
+
+        
+        
             
         
             
