@@ -50,9 +50,9 @@ for idx, start in enumerate(range(0, len(words), step), start = 1):   # 0, 200, 
 vectorizer = TfidfVectorizer()
 
 # accessing 'content' inside chunks
-text = [chunk['content'] for chunk in chunks]
+texts = [chunk['content'] for chunk in chunks]
 
-chunk_matrix = vectorizer.fit_transform(text)
+chunk_matrix = vectorizer.fit_transform(texts)
 n_components = min(50, chunk_matrix.shape[0] - 1, chunk_matrix.shape[1] - 1)
 
 svd = TruncatedSVD(n_components=n_components, random_state=42)
@@ -63,13 +63,22 @@ dense_chunks = normalizer.fit_transform(svd.fit_transform(chunk_matrix))
 query_tfidf = vectorizer.transform(['nike brand factory stores'])
 dense_query = normalizer.transform(svd.transform(query_tfidf))[0]
 
-scores = dense_chunks @ dense_query
 
 with psycopg.connect("postgresql://postgres:postgres@localhost:5432/postgres?sslmode=disable") as conn:
     register_vector(conn)
     
     with conn.cursor() as cur:
+        for t and m and v in zip(texts, metadata, dense_chunks):
+            cur.execute(
+                "INSERT INTO rag_chunks(text, metadata, vector) VALUES(%s, %s, %s)",    # %s is a safe placeholder
+                (t, m, v.tolist()), # vec.tolist() converts that NumPy row into a plain Python list of standard floats
+                )
+            
         
+            
+    
+        
+             
             
     
     
