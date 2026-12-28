@@ -62,7 +62,7 @@ chunk_matrix = vectorizer.fit_transform(texts)
 n_components = min(50, chunk_matrix.shape[0] - 1, chunk_matrix.shape[1] - 1)
 
 svd = TruncatedSVD(n_components=n_components, random_state=42)
-normalizer = Normalizer(norm="l2")
+normalizer = Norm alizer(norm="l2")
 
 #performing transform
 dense_chunks = normalizer.fit_transform(svd.fit_transform(chunk_matrix))
@@ -84,8 +84,6 @@ with psycopg.connect("postgresql://postgres:postgres@localhost:5432/postgres?ssl
                 )
             
     
-    # next is search the database and perform dot product search 
-    
         # dot_product(a,b) = Σ(aᵢ × bᵢ) = a₁b₁ + a₂b₂ + ... + aₙbₙ
         # PSQL sort by ASC only, to get the top results pgvector flips the sign (-dot_product) so last(largest) sort out without needing DESC
         # * - 1 to convert the number back to positive scores.
@@ -105,9 +103,11 @@ with psycopg.connect("postgresql://postgres:postgres@localhost:5432/postgres?ssl
             print(f"id = {row_id} || score = {dot_score} || content = {content} || , metadata = {metadata}")
 
         
-        
-            
-        
+    # next i clean up the comments,
+    #2. changing the query = input("input here:" ) creating new query file
+    #3. i pass that to transform the query though i dont want to transform and re fit everytime i will use joblib because we are saving skit learning models
+    #4 now i will print only the content, and the confidecne score below just to show how confidence the score is i can use pretty print method
+    #5 finally use a while loop with break to implement unlimited query loop until passed 'quit'
             
     
         
