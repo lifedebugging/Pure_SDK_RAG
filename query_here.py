@@ -56,5 +56,5 @@ with psycopg.connect(db_url) as conn:
                 print("-" * 40)
                 print(f"\nscore: {rows[0][1]:.3f}")
             else:
-                print("no results")
+                print("no results found")
                 
