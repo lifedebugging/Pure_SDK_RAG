@@ -62,7 +62,7 @@ chunk_matrix = vectorizer.fit_transform(texts)
 #describing n_components
 n_components = min(50, chunk_matrix.shape[0] - 1, chunk_matrix.shape[1] - 1)
 svd = TruncatedSVD(n_components=n_components, random_state=42)
-normalizer = Norm alizer(norm="l2")
+normalizer = Normalizer(norm="l2")
 
 
 # Learn topic axes (SVD), compress matrix, then scale each row to length 1 (fit + transform)
@@ -71,8 +71,8 @@ dense_chunks = normalizer.fit_transform(svd.fit_transform(chunk_matrix))
 # Joblib for disk base caching using lsa_artifacts.joblib
 joblib.dump(
     {
-        "vectorizer": vectorizer
-        "svd" : svd
+        "vectorizer": vectorizer,
+        "svd" : svd,
         "normalizer" : normalizer
     },
     "lsa_artifacts.joblib"  
@@ -89,6 +89,8 @@ with psycopg.connect(db_url) as conn:
                  Jsonb(m),    # Jsonb convert dict to json (psycopg) does not do it automatically
                  v.tolist()), # vec.tolist() converts that NumPy row into a plain Python list of standard floats
                 )
+
+       
             
     
         
