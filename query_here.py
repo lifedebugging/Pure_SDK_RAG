@@ -9,6 +9,7 @@ artifact_path = "lsa.artifacts.joblib"
 
 
 artifacts = joblib.load(artifact_path)
+
 if isinstance(artifacts, dict):
     vectorizer = artifacts['vectorizer']
     svd = artifacts['svd']
@@ -16,6 +17,7 @@ if isinstance(artifacts, dict):
 
 with psycopg.connect(db_url) as conn:
     register_vector(conn)
+    
     with conn.cursor as cur:
         while True:
             query = input("\nQuery (or 'quit'): ").strip()
@@ -35,6 +37,10 @@ with psycopg.connect(db_url) as conn:
             
             top_k = 3
             
+            # dot_product(a,b) = Σ(aᵢ × bᵢ) = a₁b₁ + a₂b₂ + ... + aₙbₙ
+            # PSQL sort by ASC only, to get the top results pgvector flips the sign (-dot_product) so last(largest) sort out without needing DESC
+            # * - 1 to convert the number back to positive scores.
+                     
             cur.execute(
                 """
                 SELECT content,(embedding <#> %s::vector) * -1 as vec_score
