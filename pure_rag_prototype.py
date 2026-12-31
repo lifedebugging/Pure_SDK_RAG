@@ -10,8 +10,10 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.decomposition import TruncatedSVD
 from sklearn.preprocessing import Normalizer
  
+dataset_path = "dataset/nike_2023_annual_report.txt"
+db_url = "postgresql://postgres:postgres@localhost:5432/postgres?sslmode=disable"
 
-with open("dataset/nike_2023_annual_report.txt", "r", encoding="utf-8") as my_files:
+with open(dataset_path, "r", encoding="utf-8") as my_files:
     my_files.seek(0, os.SEEK_END)
     if my_files.tell():
         my_files.seek(0) 
@@ -51,36 +53,32 @@ for idx, start in enumerate(range(0, len(words), step), start = 1):   # 0, 200, 
 # tfidfvectorizer
 vectorizer = TfidfVectorizer()
 
-# accessing 'content' inside chunks
 texts = [chunk['content'] for chunk in chunks]
-
 metadata = [chunk['metadata'] for chunk in chunks]
 
-# performing fit 
+# Learn vocabulary/weights from texts -> build sparse term matrix (fit + transform)
 chunk_matrix = vectorizer.fit_transform(texts)
 
 #describing n_components
 n_components = min(50, chunk_matrix.shape[0] - 1, chunk_matrix.shape[1] - 1)
-
 svd = TruncatedSVD(n_components=n_components, random_state=42)
 normalizer = Norm alizer(norm="l2")
 
-#performing transform
+
+# Learn topic axes (SVD), compress matrix, then scale each row to length 1 (fit + transform)
 dense_chunks = normalizer.fit_transform(svd.fit_transform(chunk_matrix))
 
-
-
+# Joblib for disk base caching using lsa_artifacts.joblib
 joblib.dump(
     {
         "vectorizer": vectorizer
         "svd" : svd
         "normalizer" : normalizer
     },
-    "lsa_artifacts.joblib"
-    
+    "lsa_artifacts.joblib"  
 )
 
-with psycopg.connect("postgresql://postgres:postgres@localhost:5432/postgres?sslmode=disable") as conn:
+with psycopg.connect(db_url) as conn:
     register_vector(conn)
     
     with conn.cursor() as cur:
@@ -93,24 +91,6 @@ with psycopg.connect("postgresql://postgres:postgres@localhost:5432/postgres?ssl
                 )
             
     
-        # dot_product(a,b) = Σ(aᵢ × bᵢ) = a₁b₁ + a₂b₂ + ... + aₙbₙ
-        # PSQL sort by ASC only, to get the top results pgvector flips the sign (-dot_product) so last(largest) sort out without needing DESC
-        # * - 1 to convert the number back to positive scores.
-         
-        top_k = 3
-        cur.execute(
-            """
-            SELECT id, content, metadata, (embedding <#> %s::vector) * -1 AS dot_score   
-            FROM rag_chunks
-            ORDER BY embedding <#> %s::vector
-            LIMIT %s
-            """,
-            (dense_query.tolist(), dense_query.tolist(), top_k)
-        )
-        
-        for row_id, content, metadata, dot_score in cur.fetchall():
-            print(f"id = {row_id} || score = {dot_score} || content = {content} || , metadata = {metadata}")
-
         
 
     
